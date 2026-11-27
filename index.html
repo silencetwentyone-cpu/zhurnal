@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0A0F08" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Журнал" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Журнал сделок</title>
+<link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22%D0%96%D1%83%D1%80%D0%BD%D0%B0%D0%BB%20%D1%81%D0%B4%D0%B5%D0%BB%D0%BE%D0%BA%22%2C%22short_name%22%3A%22%D0%96%D1%83%D1%80%D0%BD%D0%B0%D0%BB%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230A0F08%22%2C%22theme_color%22%3A%22%230A0F08%22%2C%22orientation%22%3A%22portrait%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520512%2520512%27%253E%253Crect%2520width%3D%27512%27%2520height%3D%27512%27%2520rx%3D%27100%27%2520fill%3D%27%25230A0F08%27%2F%253E%253Ctext%2520x%3D%27250%27%2520y%3D%27320%27%2520font-size%3D%27280%27%2520text-anchor%3D%27middle%27%2520fill%3D%27%2523B6FF00%27%253E%25E2%259A%2596%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.0/babel.min.js" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #0A0F08;
+    --card: #141D0F;
+    --border: #2E3D22;
+    --accent: #B6FF00;
+    --red: #FF4D5E;
+    --text: #E8F0E0;
+    --muted: #8A9A7A;
+    --input: #1A2414;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --nav-h: 64px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.4;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  #root { min-height: 100%; }
+  .app {
+    min-height: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(12px + var(--safe-top)) 14px calc(var(--nav-h) + var(--safe-bottom) + 12px);
+    position: relative;
+  }
+  .mono { font-family: "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace; }
+
+  /* Top bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .topbar h1 { font-size: 1.1rem; font-weight: 700; }
+  .topbar h1 span { color: var(--accent); }
+  .badge {
+    font-size: 0.65rem; color: var(--muted); background: var(--card);
+    border: 1px solid var(--border); padding: 4px 8px; border-radius: 20px;
+  }
+  .badge.warn { color: #FFB020; border-color: #5A4020; }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: rgba(10, 15, 8, 0.95);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 6px 8px calc(6px + var(--safe-bottom));
+    display: flex; justify-content: space-around; align-items: center;
+    z-index: 50; max-width: 480px; margin: 0 auto;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    padding: 6px 4px; font-size: 0.65rem; font-weight: 500;
+    transition: color 0.15s;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-icon { font-size: 1.25rem; line-height: 1; }
+
+  /* Cards */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; margin-bottom: 10px;
+  }
+  .card-title {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--muted); margin-bottom: 6px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .stat-value {
+    font-size: 1.15rem; font-weight: 700;
+    font-family: "SF Mono", Consolas, monospace;
+  }
+  .stat-value.pos { color: var(--accent); }
+  .stat-value.neg { color: var(--red); }
+  .stat-sub { font-size: 0.65rem; color: var(--muted); margin-top: 2px; }
+
+  /* Form */
+  label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; background: var(--input); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 12px;
+    font-size: 16px; outline: none; /* 16px prevents iOS zoom */
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 72px; resize: vertical; }
+  .form-row { margin-bottom: 12px; }
+  .dir-btns { display: flex; gap: 8px; }
+  .dir-btn {
+    flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--input); color: var(--muted); font-weight: 600; font-size: 0.95rem;
+    cursor: pointer;
+  }
+  .dir-btn.long.active { background: #1A3A1A; color: var(--accent); border-color: #3A5A2A; }
+  .dir-btn.short.active { background: #3A1A1A; color: var(--red); border-color: #5A2A2A; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .check-item {
+    display: flex; align-items: center; gap: 5px; font-size: 0.75rem;
+    background: var(--input); border: 1px solid var(--border); padding: 8px 10px;
+    border-radius: 8px; cursor: pointer; user-select: none;
+  }
+  .check-item input { width: auto; margin: 0; }
+  .check-item.active { border-color: var(--accent); color: var(--accent); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 12px 16px; border-radius: 10px; font-weight: 600; font-size: 0.9rem;
+    border: none; cursor: pointer; min-height: 44px;
+  }
+  .btn-primary { background: var(--accent); color: #0A0F08; width: 100%; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid #5A2A2A; }
+  .btn-sm { padding: 8px 12px; font-size: 0.8rem; min-height: 36px; }
+
+  /* Table / list */
+  .trade-list { display: flex; flex-direction: column; gap: 8px; }
+  .trade-row {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; gap: 10px;
+  }
+  .trade-row:active { background: #1A2814; }
+  .trade-left { flex: 1; min-width: 0; }
+  .trade-inst { font-weight: 600; font-size: 0.9rem; }
+  .trade-meta { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .trade-right { text-align: right; }
+  .pill {
+    display: inline-block; padding: 2px 6px; border-radius: 4px;
+    font-size: 0.65rem; font-weight: 600; margin-right: 4px;
+  }
+  .pill-long { background: #1A3A1A; color: var(--accent); }
+  .pill-short { background: #3A1A1A; color: var(--red); }
+
+  .filters {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters select {
+    width: auto; min-width: 100px; padding: 8px 10px; font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+
+  /* Charts */
+  .chart-box { height: 160px; }
+  .chart-svg { width: 100%; height: 100%; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 4px; height: 120px; padding-top: 8px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .bar { width: 100%; max-width: 28px; border-radius: 3px 3px 0 0; min-height: 2px; }
+  .bar-label { font-size: 0.6rem; color: var(--muted); margin-top: 3px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
+
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-head { text-align: center; font-size: 0.6rem; color: var(--muted); padding: 2px 0; }
+  .cal-day {
+    aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--input); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-size: 0.65rem; min-height: 38px;
+  }
+  .cal-day.empty { background: transparent; border-color: transparent; }
+  .cal-day .d { color: var(--muted); font-size: 0.6rem; }
+  .cal-day .pnl { font-family: monospace; font-weight: 600; font-size: 0.6rem; }
+  .cal-day.pos { border-color: #2A4A1A; background: #122010; }
+  .cal-day.neg { border-color: #4A1A1A; background: #201010; }
+
+  .period-btns { display: flex; gap: 4px; }
+  .period-btn {
+    padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 0.7rem; cursor: pointer;
+  }
+  .period-btn.active { background: var(--accent); color: #0A0F08; border-color: var(--accent); }
+
+  /* Modal bottom sheet style */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: flex; align-items: flex-end; justify-content: center;
+    z-index: 100; padding: 0;
+    animation: fadeIn 0.15s;
+  }
+  .modal {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px 16px 0 0; width: 100%; max-width: 480px;
+    max-height: 88vh; overflow-y: auto; padding: 16px 16px calc(16px + var(--safe-bottom));
+    animation: slideUp 0.22s ease;
+  }
+  .modal-handle {
+    width: 36px; height: 4px; background: var(--border); border-radius: 2px;
+    margin: 0 auto 12px;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .toast {
+    position: fixed; bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+    left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #0A0F08; padding: 10px 18px;
+    border-radius: 10px; font-weight: 600; font-size: 0.85rem;
+    z-index: 200; white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(182,255,0,0.3);
+    animation: toastIn 0.25s ease;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+    to { opacity: 1; transform: translateX(-50%); }
+  }
+
+  .welcome { text-align: center; padding: 32px 12px; }
+  .welcome h2 { font-size: 1.25rem; margin-bottom: 6px; }
+  .welcome p { color: var(--muted); margin-bottom: 20px; font-size: 0.9rem; }
+  .steps { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+  .step {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+  }
+  .step-num {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--accent);
+    color: #0A0F08; font-weight: 700; font-size: 0.8rem;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  .section-title { font-size: 0.9rem; font-weight: 600; margin: 16px 0 8px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mb-8 { margin-bottom: 8px; }
+  .install-banner {
+    background: linear-gradient(135deg, #1A3A1A, #141D0F);
+    border: 1px solid #3A5A2A; border-radius: 12px; padding: 12px;
+    margin-bottom: 12px; display: flex; align-items: center; gap: 10px;
+  }
+  .install-banner p { font-size: 0.8rem; flex: 1; }
+  footer {
+    text-align: center; color: var(--muted); font-size: 0.65rem;
+    margin-top: 20px; padding-top: 12px;
+  }
+  .an-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .an-table td, .an-table th { padding: 8px 6px; border-bottom: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo, useCallback, useRef } = React;
+
+const STORAGE_KEY = 'trader_journal_v1';
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return null;
+}
+function saveData(data) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
+  } catch (e) { return false; }
+}
+function defaultState() {
+  return {
+    name: '', startBalance: 0, currency: '$',
+    setups: ['SNR Fresh', 'Quasimodo', 'Manipulation', 'Blindspot', 'SNRC', 'Engulfing', 'Другое'],
+    trades: [], welcomeDone: false
+  };
+}
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function fmtMoney(n, cur = '$') {
+  if (n == null || isNaN(n)) return '—';
+  const sign = n > 0 ? '+' : n < 0 ? '−' : '';
+  return sign + cur + Math.abs(n).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+}
+function fmtR(n) {
+  if (n == null || isNaN(n)) return '—';
+  return (n > 0 ? '+' : '') + Number(n).toFixed(2) + 'R';
+}
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function calcR(entry, stop, exit, dir) {
+  if (!entry || !stop || exit == null) return null;
+  const risk = Math.abs(entry - stop);
+  if (risk === 0) return null;
+  const move = dir === 'Long' ? exit - entry : entry - exit;
+  return Math.round((move / risk) * 100) / 100;
+}
+function monthName(m) {
+  return ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'][m];
+}
+function parseCsvLine(line) {
+  const result = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQ) {
+      if (ch === '"' && line[i+1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === ',') { result.push(cur); cur = ''; }
+      else cur += ch;
+    }
+  }
+  result.push(cur); return result;
+}
+function computeStats(trades, startBalance) {
+  const closed = trades.filter(t => t.pnl != null && !isNaN(t.pnl));
+  const wins = closed.filter(t => t.pnl > 0);
+  const losses = closed.filter(t => t.pnl < 0);
+  const totalPnl = closed.reduce((s, t) => s + t.pnl, 0);
+  const winRate = closed.length ? wins.length / closed.length * 100 : 0;
+  const grossWin = wins.reduce((s, t) => s + t.pnl, 0);
+  const grossLoss = Math.abs(losses.reduce((s, t) => s + t.pnl, 0));
+  const pf = grossLoss > 0 ? grossWin / grossLoss : (grossWin > 0 ? Infinity : null);
+  const withR = closed.filter(t => t.r != null && !isNaN(t.r));
+  const avgR = withR.length ? withR.reduce((s, t) => s + t.r, 0) / withR.length : null;
+  const byDay = {};
+  closed.forEach(t => { byDay[t.date] = (byDay[t.date] || 0) + t.pnl; });
+  let bestDay = null, worstDay = null;
+  Object.entries(byDay).forEach(([d, p]) => {
+    if (!bestDay || p > bestDay.pnl) bestDay = { date: d, pnl: p };
+    if (!worstDay || p < worstDay.pnl) worstDay = { date: d, pnl: p };
+  });
+  const sorted = [...closed].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  let streak = 0, streakType = null;
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const p = sorted[i].pnl; if (p === 0) continue;
+    const type = p > 0 ? 'win' : 'loss';
+    if (!streakType) { streakType = type; streak = 1; }
+    else if (streakType === type) streak++;
+    else break;
+  }
+  let bal = startBalance || 0;
+  const equity = [{ date: 'start', balance: bal }];
+  [...closed].sort((a, b) => a.date.localeCompare(b.date)).forEach(t => {
+    bal += t.pnl; equity.push({ date: t.date, balance: bal });
+  });
+  return { totalPnl, winRate, pf, avgR, bestDay, worstDay, count: closed.length, streak, streakType, equity, byDay };
+}
+function groupBy(trades, keyFn) {
+  const map = {};
+  trades.forEach(t => {
+    const k = keyFn(t) || '—';
+    if (!map[k]) map[k] = { pnl: 0, wins: 0, total: 0 };
+    map[k].pnl += t.pnl || 0; map[k].total++;
+    if (t.pnl > 0) map[k].wins++;
+  });
+  return Object.entries(map).map(([name, v]) => ({
+    name, ...v, winRate: v.total ? v.wins / v.total * 100 : 0
+  })).sort((a, b) => b.pnl - a.pnl);
+}
+
+function Toast({ message, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 2000); return () => clearTimeout(t); }, [onDone]);
+  return <div className="toast">{message}</div>;
+}
+
+function Welcome({ onStart }) {
+  return (
+    <div className="welcome">
+      <h2>Журнал сделок</h2>
+      <p>Три шага, чтобы начать</p>
+      <div className="steps">
+        <div className="step"><div className="step-num">1</div><div><b>Стартовый баланс</b><br /><span style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>В настройках</span></div></div>
+        <div className="step"><div className="step-num">2</div><div><b>Первая сделка</b><br /><span style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Вкладка «Сделка»</span></div></div>
+        <div className="step"><div className="step-num">3</div><div><b>Аналитика</b><br /><span style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Винрейт, P&amp;L, ошибки</span></div></div>
+      </div>
+      <div style={{ marginTop: 24 }}><button className="btn btn-primary" onClick={onStart}>Начать</button></div>
+    </div>
+  );
+}
+
+function EquityChart({ equity, period, startBalance, currency }) {
+  const data = useMemo(() => {
+    let points = equity.slice(1);
+    if (period !== 'all') {
+      const days = period === '30' ? 30 : 90;
+      const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - days);
+      const cutStr = cutoff.toISOString().slice(0, 10);
+      points = points.filter(p => p.date >= cutStr);
+      if (!points.length) points = equity.slice(-1);
+    }
+    return [{ date: 'start', balance: startBalance || 0 }, ...points];
+  }, [equity, period, startBalance]);
+
+  if (equity.length < 2) {
+    return <div style={{ height: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: '0.8rem' }}>Добавь сделки</div>;
+  }
+  const balances = data.map(d => d.balance);
+  const minB = Math.min(...balances), maxB = Math.max(...balances);
+  const range = maxB - minB || 1;
+  const coords = data.map((d, i) => {
+    const x = (i / (data.length - 1)) * 100;
+    const y = 100 - ((d.balance - minB) / range) * 92 - 4;
+    return `${x},${y}`;
+  }).join(' ');
+  const color = data[data.length - 1].balance >= (startBalance || 0) ? '#B6FF00' : '#FF4D5E';
+  return (
+    <div className="chart-box">
+      <svg className="chart-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <polyline fill="none" stroke={color} strokeWidth="2" points={coords} vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: 'var(--muted)' }}>
+        <span className="mono">{fmtMoney(minB, currency)}</span>
+        <span className="mono">{fmtMoney(maxB, currency)}</span>
+      </div>
+    </div>
+  );
+}
+
+function Overview({ stats, trades, startBalance, currency, equityPeriod, setEquityPeriod }) {
+  const [calMonth, setCalMonth] = useState(new Date().getMonth());
+  const [calYear, setCalYear] = useState(new Date().getFullYear());
+  const first = new Date(calYear, calMonth, 1);
+  const startDay = (first.getDay() + 6) % 7;
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+  return (
+    <>
+      <div className="grid-2">
+        <div className="card"><div className="card-title">Чистый P&amp;L</div><div className={`stat-value mono ${stats.totalPnl >= 0 ? 'pos' : 'neg'}`}>{fmtMoney(stats.totalPnl, currency)}</div></div>
+        <div className="card"><div className="card-title">Винрейт</div><div className="stat-value mono">{stats.count ? stats.winRate.toFixed(1) + '%' : '—'}</div></div>
+        <div className="card"><div className="card-title">Профит-фактор</div><div className="stat-value mono">{stats.pf == null ? '—' : stats.pf === Infinity ? '∞' : stats.pf.toFixed(2)}</div></div>
+        <div className="card"><div className="card-title">Средний R</div><div className="stat-value mono">{stats.avgR != null ? fmtR(stats.avgR) : '—'}</div></div>
+        <div className="card"><div className="card-title">Лучший день</div><div className="stat-value mono pos" style={{ fontSize: '1rem' }}>{stats.bestDay ? fmtMoney(stats.bestDay.pnl, currency) : '—'}</div><div className="stat-sub">{stats.bestDay?.date || ''}</div></div>
+        <div className="card"><div className="card-title">Худший день</div><div className="stat-value mono neg" style={{ fontSize: '1rem' }}>{stats.worstDay ? fmtMoney(stats.worstDay.pnl, currency) : '—'}</div><div className="stat-sub">{stats.worstDay?.date || ''}</div></div>
+        <div className="card"><div className="card-title">Сделок</div><div className="stat-value mono">{stats.count}</div></div>
+        <div className="card"><div className="card-title">Серия</div><div className={`stat-value mono ${stats.streakType === 'win' ? 'pos' : stats.streakType === 'loss' ? 'neg' : ''}`}>{stats.streak ? (stats.streakType === 'win' ? '+' : '−') + stats.streak : '—'}</div></div>
+      </div>
+
+      <div className="card">
+        <div className="flex-between mb-8">
+          <div className="card-title" style={{ margin: 0 }}>Кривая капитала</div>
+          <div className="period-btns">
+            {['30', '90', 'all'].map(p => (
+              <button key={p} className={`period-btn ${equityPeriod === p ? 'active' : ''}`} onClick={() => setEquityPeriod(p)}>{p === 'all' ? 'Всё' : p + 'д'}</button>
+            ))}
+          </div>
+        </div>
+        <EquityChart equity={stats.equity} period={equityPeriod} startBalance={startBalance} currency={currency} />
+      </div>
+
+      <div className="card">
+        <div className="cal-nav">
+          <button className="btn btn-ghost btn-sm" onClick={() => { if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); } else setCalMonth(m => m - 1); }}>←</button>
+          <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{monthName(calMonth)} {calYear}</div>
+          <button className="btn btn-ghost btn-sm" onClick={() => { if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); } else setCalMonth(m => m + 1); }}>→</button>
+        </div>
+        <div className="cal-grid">
+          {['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => <div key={d} className="cal-head">{d}</div>)}
+          {Array.from({ length: startDay }, (_, i) => <div key={`e${i}`} className="cal-day empty" />)}
+          {Array.from({ length: daysInMonth }, (_, i) => {
+            const d = i + 1;
+            const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const pnl = stats.byDay[dateStr];
+            const count = trades.filter(t => t.date === dateStr).length;
+            return (
+              <div key={d} className={`cal-day ${pnl > 0 ? 'pos' : pnl < 0 ? 'neg' : ''}`}>
+                <div className="d">{d}</div>
+                {pnl != null && <div className="pnl" style={{ color: pnl >= 0 ? 'var(--accent)' : 'var(--red)' }}>{pnl > 0 ? '+' : ''}{Math.round(pnl)}</div>}
+                {count > 0 && <div style={{ fontSize: '0.5rem', color: 'var(--muted)' }}>{count}</div>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}
+
+const INSTRUMENTS = ['XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'NQ', 'ES', 'BTCUSD', 'DE40'];
+const ERROR_OPTS = ['FOMO-вход', 'Передвинул стоп', 'Ранний выход', 'Поздний вход', 'Отыгрыш', 'Перегруз объёмом', 'Без ошибок'];
+
+function NewTradeForm({ setups, onSave }) {
+  const [dir, setDir] = useState('Long');
+  const [errors, setErrors] = useState([]);
+  const formRef = useRef(null);
+
+  const handleSubmit = (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(formRef.current);
+    const entry = parseFloat(fd.get('entry'));
+    const stop = parseFloat(fd.get('stop'));
+    const exitP = parseFloat(fd.get('exit'));
+    const pnl = parseFloat(fd.get('pnl'));
+    let r = fd.get('r') !== '' ? parseFloat(fd.get('r')) : null;
+    if (r == null && !isNaN(entry) && !isNaN(stop) && !isNaN(exitP)) r = calcR(entry, stop, exitP, dir);
+    onSave({
+      id: uid(), date: fd.get('date'),
+      instrument: (fd.get('instrument') || '').trim().toUpperCase(),
+      direction: dir,
+      entry: isNaN(entry) ? null : entry, stop: isNaN(stop) ? null : stop, exit: isNaN(exitP) ? null : exitP,
+      pnl: isNaN(pnl) ? 0 : pnl, r,
+      setup: fd.get('setup') || '', session: fd.get('session') || '', grade: fd.get('grade') || '',
+      errors: [...errors], note: (fd.get('note') || '').trim(),
+      createdAt: new Date().toISOString()
+    });
+    formRef.current.reset(); setDir('Long'); setErrors([]);
+  };
+
+  return (
+    <div className="card">
+      <div className="card-title">Новая сделка</div>
+      <form ref={formRef} onSubmit={handleSubmit}>
+        <div className="grid-2 form-row">
+          <div><label>Дата</label><input type="date" name="date" defaultValue={todayStr()} required /></div>
+          <div>
+            <label>Инструмент</label>
+            <input type="text" name="instrument" list="inst-list" placeholder="XAUUSD" required />
+            <datalist id="inst-list">{INSTRUMENTS.map(i => <option key={i} value={i} />)}</datalist>
+          </div>
+        </div>
+        <div className="form-row">
+          <label>Направление</label>
+          <div className="dir-btns">
+            <button type="button" className={`dir-btn long ${dir === 'Long' ? 'active' : ''}`} onClick={() => setDir('Long')}>Long</button>
+            <button type="button" className={`dir-btn short ${dir === 'Short' ? 'active' : ''}`} onClick={() => setDir('Short')}>Short</button>
+          </div>
+        </div>
+        <div className="grid-3 form-row">
+          <div><label>Вход</label><input type="number" step="any" name="entry" placeholder="0" inputMode="decimal" /></div>
+          <div><label>Стоп</label><input type="number" step="any" name="stop" placeholder="0" inputMode="decimal" /></div>
+          <div><label>Выход</label><input type="number" step="any" name="exit" placeholder="0" inputMode="decimal" /></div>
+        </div>
+        <div className="grid-2 form-row">
+          <div><label>Результат $ *</label><input type="number" step="any" name="pnl" placeholder="0" required inputMode="decimal" /></div>
+          <div><label>R</label><input type="number" step="any" name="r" placeholder="авто" inputMode="decimal" /></div>
+        </div>
+        <div className="grid-2 form-row">
+          <div>
+            <label>Сетап</label>
+            <select name="setup"><option value="">—</option>{setups.map(s => <option key={s} value={s}>{s}</option>)}</select>
+          </div>
+          <div>
+            <label>Сессия</label>
+            <select name="session">
+              <option value="">—</option>
+              <option value="Азия">Азия</option>
+              <option value="Лондон">Лондон</option>
+              <option value="Нью-Йорк">Нью-Йорк</option>
+            </select>
+          </div>
+        </div>
+        <div className="form-row">
+          <label>Оценка</label>
+          <select name="grade"><option value="">—</option>{['A+','A','B','C'].map(g => <option key={g} value={g}>{g}</option>)}</select>
+        </div>
+        <div className="form-row">
+          <label>Ошибки</label>
+          <div className="checks">
+            {ERROR_OPTS.map(e => (
+              <label key={e} className={`check-item ${errors.includes(e) ? 'active' : ''}`}>
+                <input type="checkbox" checked={errors.includes(e)} onChange={() => setErrors(prev => prev.includes(e) ? prev.filter(x => x !== e) : [...prev, e])} />
+                {e}
+              </label>
+            ))}
+          </div>
+        </div>
+        <div className="form-row">
+          <label>Заметка</label>
+          <textarea name="note" placeholder="Почему вошёл / что понял" />
+        </div>
+        <button type="submit" className="btn btn-primary">Сохранить</button>
+      </form>
+    </div>
+  );
+}
+
+function Journal({ trades, setups, currency, onEdit }) {
+  const [filters, setFilters] = useState({ month: '', instrument: '', setup: '', result: '' });
+  const filtered = useMemo(() => {
+    let list = [...trades].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    if (filters.month) list = list.filter(t => t.date.startsWith(filters.month));
+    if (filters.instrument) list = list.filter(t => (t.instrument || '').toUpperCase() === filters.instrument.toUpperCase());
+    if (filters.setup) list = list.filter(t => t.setup === filters.setup);
+    if (filters.result === 'win') list = list.filter(t => t.pnl > 0);
+    if (filters.result === 'loss') list = list.filter(t => t.pnl < 0);
+    return list;
+  }, [trades, filters]);
+  const months = useMemo(() => [...new Set(trades.map(t => t.date.slice(0, 7)))].sort().reverse(), [trades]);
+  const instruments = useMemo(() => [...new Set(trades.map(t => t.instrument).filter(Boolean))], [trades]);
+
+  return (
+    <>
+      <div className="filters">
+        <select value={filters.month} onChange={e => setFilters(f => ({ ...f, month: e.target.value }))}>
+          <option value="">Месяц</option>{months.map(m => <option key={m} value={m}>{m}</option>)}
+        </select>
+        <select value={filters.instrument} onChange={e => setFilters(f => ({ ...f, instrument: e.target.value }))}>
+          <option value="">Инстр.</option>{instruments.map(i => <option key={i} value={i}>{i}</option>)}
+        </select>
+        <select value={filters.setup} onChange={e => setFilters(f => ({ ...f, setup: e.target.value }))}>
+          <option value="">Сетап</option>{setups.map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select value={filters.result} onChange={e => setFilters(f => ({ ...f, result: e.target.value }))}>
+          <option value="">Все</option>
+          <option value="win">+ </option>
+          <option value="loss">− </option>
+        </select>
+      </div>
+      {filtered.length === 0 ? (
+        <div className="card" style={{ textAlign: 'center', color: 'var(--muted)', padding: 28 }}>Нет сделок</div>
+      ) : (
+        <div className="trade-list">
+          {filtered.map(t => (
+            <div key={t.id} className="trade-row" onClick={() => onEdit(t)}>
+              <div className="trade-left">
+                <div className="trade-inst">
+                  <span className={`pill ${t.direction === 'Long' ? 'pill-long' : 'pill-short'}`}>{t.direction === 'Long' ? 'L' : 'S'}</span>
+                  {t.instrument || '—'}
+                </div>
+                <div className="trade-meta">{t.date} · {t.setup || 'без сетапа'} · {fmtR(t.r)}</div>
+              </div>
+              <div className="trade-right">
+                <div className="mono" style={{ fontWeight: 700, color: t.pnl >= 0 ? 'var(--accent)' : 'var(--red)' }}>{fmtMoney(t.pnl, currency)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function BarGroup({ items, currency }) {
+  if (!items.length) return null;
+  const maxAbs = Math.max(...items.map(i => Math.abs(i.pnl)), 1);
+  return (
+    <div className="card">
+      <div className="bar-chart">
+        {items.slice(0, 7).map(item => (
+          <div key={item.name} className="bar-col">
+            <div className="bar" style={{ height: `${Math.max(4, Math.abs(item.pnl) / maxAbs * 100)}%`, background: item.pnl >= 0 ? 'var(--accent)' : 'var(--red)' }} />
+            <div className="bar-label">{item.name}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MiniTable({ items, currency }) {
+  if (!items.length) return null;
+  return (
+    <div className="card" style={{ padding: '8px 12px' }}>
+      <table className="an-table">
+        <thead><tr><th>Название</th><th>N</th><th>WR</th><th>P&amp;L</th></tr></thead>
+        <tbody>
+          {items.map(i => (
+            <tr key={i.name}>
+              <td>{i.name}</td>
+              <td className="mono">{i.total}</td>
+              <td className="mono">{i.winRate.toFixed(0)}%</td>
+              <td className="mono" style={{ color: i.pnl >= 0 ? 'var(--accent)' : 'var(--red)' }}>{fmtMoney(i.pnl, currency)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Analytics({ trades, currency }) {
+  const closed = useMemo(() => trades.filter(t => t.pnl != null && !isNaN(t.pnl)), [trades]);
+  if (!closed.length) return <div className="card" style={{ textAlign: 'center', color: 'var(--muted)', padding: 28 }}>Добавь сделки</div>;
+
+  const bySetup = useMemo(() => groupBy(closed, t => t.setup), [closed]);
+  const byInst = useMemo(() => groupBy(closed, t => t.instrument), [closed]);
+  const bySess = useMemo(() => groupBy(closed, t => t.session), [closed]);
+  const weekDays = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+  const wdOrder = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  const byWd = useMemo(() => {
+    const list = groupBy(closed, t => weekDays[new Date(t.date + 'T12:00:00').getDay()]);
+    list.sort((a, b) => wdOrder.indexOf(a.name) - wdOrder.indexOf(b.name));
+    return list;
+  }, [closed]);
+  const errList = useMemo(() => {
+    const m = {};
+    closed.forEach(t => (t.errors || []).forEach(e => {
+      if (e === 'Без ошибок') return;
+      if (!m[e]) m[e] = 0;
+      if (t.pnl < 0) m[e] += t.pnl;
+    }));
+    return Object.entries(m).map(([name, pnl]) => ({ name, pnl })).sort((a, b) => a.pnl - b.pnl);
+  }, [closed]);
+  const byMonth = useMemo(() => {
+    const list = groupBy(closed, t => t.date.slice(0, 7));
+    list.sort((a, b) => a.name.localeCompare(b.name));
+    return list;
+  }, [closed]);
+
+  return (
+    <>
+      <div className="section-title">По сетапам</div>
+      <BarGroup items={bySetup} currency={currency} /><MiniTable items={bySetup} currency={currency} />
+      <div className="section-title">По инструментам</div>
+      <BarGroup items={byInst} currency={currency} /><MiniTable items={byInst} currency={currency} />
+      <div className="section-title">По сессиям</div>
+      <MiniTable items={bySess} currency={currency} />
+      <div className="section-title">По дням недели</div>
+      <BarGroup items={byWd} currency={currency} />
+      <div className="section-title">Цена ошибок</div>
+      {errList.length === 0 ? <div className="card" style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Нет данных</div> : (
+        <div className="card" style={{ padding: '8px 12px' }}>
+          <table className="an-table">
+            <tbody>{errList.map(e => <tr key={e.name}><td>{e.name}</td><td className="mono" style={{ textAlign: 'right', color: 'var(--red)' }}>{fmtMoney(e.pnl, currency)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+      <div className="section-title">По месяцам</div>
+      <MiniTable items={byMonth} currency={currency} />
+    </>
+  );
+}
+
+function Settings({ state, setState, showToast }) {
+  const [name, setName] = useState(state.name);
+  const [currency, setCurrency] = useState(state.currency);
+  const [balance, setBalance] = useState(state.startBalance || '');
+  const [newSetup, setNewSetup] = useState('');
+  const fileJsonRef = useRef(null);
+  const fileCsvRef = useRef(null);
+
+  return (
+    <>
+      <div className="card">
+        <div className="card-title">Профиль</div>
+        <div className="form-row"><label>Имя</label><input value={name} onChange={e => setName(e.target.value)} placeholder="Трейдер" /></div>
+        <div className="grid-2 form-row">
+          <div><label>Валюта</label><input value={currency} onChange={e => setCurrency(e.target.value)} maxLength={3} /></div>
+          <div><label>Старт. баланс</label><input type="number" value={balance} onChange={e => setBalance(e.target.value)} inputMode="decimal" /></div>
+        </div>
+        <button className="btn btn-primary" onClick={() => {
+          const bal = parseFloat(balance);
+          setState(s => ({ ...s, name: name.trim(), currency: currency.trim() || '$', startBalance: isNaN(bal) ? 0 : bal, welcomeDone: true }));
+          showToast('Сохранено');
+        }}>Сохранить</button>
+      </div>
+
+      <div className="card">
+        <div className="card-title">Сетапы</div>
+        {state.setups.map((s, i) => (
+          <div key={s} className="flex-between" style={{ marginBottom: 6 }}>
+            <span style={{ fontSize: '0.85rem' }}>{s}</span>
+            <button className="btn btn-ghost btn-sm" onClick={() => setState(st => ({ ...st, setups: st.setups.filter((_, idx) => idx !== i) }))}>✕</button>
+          </div>
+        ))}
+        <div className="flex-between mt-8" style={{ gap: 8 }}>
+          <input value={newSetup} onChange={e => setNewSetup(e.target.value)} placeholder="Новый сетап" style={{ flex: 1 }} />
+          <button className="btn btn-primary btn-sm" onClick={() => {
+            const v = newSetup.trim();
+            if (v && !state.setups.includes(v)) { setState(s => ({ ...s, setups: [...s.setups, v] })); setNewSetup(''); showToast('Добавлен'); }
+          }}>+</button>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-title">Данные</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <button className="btn btn-ghost" onClick={() => {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `journal_${todayStr()}.json`; a.click(); URL.revokeObjectURL(a.href);
+            showToast('JSON скачан');
+          }}>Скачать JSON</button>
+          <button className="btn btn-ghost" onClick={() => fileJsonRef.current.click()}>Загрузить JSON</button>
+          <button className="btn btn-ghost" onClick={() => {
+            const rows = [['дата','инструмент','направление','P&L','R','сетап','заметка']];
+            state.trades.forEach(t => rows.push([t.date, t.instrument||'', t.direction||'', t.pnl??'', t.r??'', t.setup||'', (t.note||'').replace(/"/g,'""')]));
+            const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+            const blob = new Blob(['\ufeff'+csv], { type: 'text/csv;charset=utf-8' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `journal_${todayStr()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+            showToast('CSV скачан');
+          }}>Экспорт CSV</button>
+          <button className="btn btn-ghost" onClick={() => fileCsvRef.current.click()}>Импорт CSV</button>
+          <button className="btn btn-danger" onClick={() => {
+            if (confirm('Удалить все данные?')) { setState({ ...defaultState(), welcomeDone: true }); showToast('Очищено'); }
+          }}>Очистить всё</button>
+        </div>
+        <input type="file" ref={fileJsonRef} accept=".json" style={{ display: 'none' }} onChange={e => {
+          const f = e.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = () => { try { const d = JSON.parse(r.result); if (d?.trades) { setState({ ...defaultState(), ...d }); showToast('Загружено'); } else showToast('Неверный файл'); } catch { showToast('Ошибка'); } };
+          r.readAsText(f); e.target.value = '';
+        }} />
+        <input type="file" ref={fileCsvRef} accept=".csv" style={{ display: 'none' }} onChange={e => {
+          const f = e.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const lines = r.result.replace(/^\ufeff/, '').split(/\r?\n/).filter(l => l.trim());
+              const imported = [];
+              for (let i = 1; i < lines.length; i++) {
+                const c = parseCsvLine(lines[i]); if (c.length < 4) continue;
+                const pnl = parseFloat(c[3]);
+                imported.push({ id: uid(), date: c[0]||todayStr(), instrument: (c[1]||'').toUpperCase(), direction: c[2]==='Short'?'Short':'Long', pnl: isNaN(pnl)?0:pnl, r: c[4]?parseFloat(c[4]):null, setup: c[5]||'', note: c[6]||'', session:'', grade:'', errors:[], createdAt: new Date().toISOString() });
+              }
+              setState(s => ({ ...s, trades: [...s.trades, ...imported] }));
+              showToast(`Импорт: ${imported.length}`);
+            } catch { showToast('Ошибка CSV'); }
+          };
+          r.readAsText(f); e.target.value = '';
+        }} />
+      </div>
+    </>
+  );
+}
+
+function EditModal({ trade, setups, onSave, onDelete, onClose }) {
+  const [form, setForm] = useState({ ...trade });
+  const [confirmDel, setConfirmDel] = useState(false);
+
+  if (confirmDel) {
+    return (
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="modal" onClick={e => e.stopPropagation()} style={{ textAlign: 'center' }}>
+          <div className="modal-handle" />
+          <div style={{ fontWeight: 700, marginBottom: 8 }}>Удалить сделку?</div>
+          <p style={{ color: 'var(--muted)', fontSize: '0.85rem', marginBottom: 16 }}>Нельзя отменить</p>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setConfirmDel(false)}>Отмена</button>
+            <button className="btn btn-danger" style={{ flex: 1 }} onClick={() => onDelete(trade.id)}>Удалить</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-handle" />
+        <div className="flex-between mb-8">
+          <div style={{ fontWeight: 700 }}>Сделка</div>
+          <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
+        </div>
+        <form onSubmit={e => {
+          e.preventDefault();
+          onSave({ ...form, instrument: (form.instrument||'').trim().toUpperCase(), pnl: parseFloat(form.pnl)||0, r: form.r !== '' && form.r != null ? parseFloat(form.r) : null, note: (form.note||'').trim() });
+        }}>
+          <div className="grid-2 form-row">
+            <div><label>Дата</label><input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} required /></div>
+            <div><label>Инструмент</label><input value={form.instrument||''} onChange={e => setForm(f => ({ ...f, instrument: e.target.value }))} required /></div>
+          </div>
+          <div className="form-row">
+            <label>Направление</label>
+            <select value={form.direction} onChange={e => setForm(f => ({ ...f, direction: e.target.value }))}>
+              <option value="Long">Long</option><option value="Short">Short</option>
+            </select>
+          </div>
+          <div className="grid-2 form-row">
+            <div><label>P&amp;L $</label><input type="number" step="any" value={form.pnl} onChange={e => setForm(f => ({ ...f, pnl: e.target.value }))} required inputMode="decimal" /></div>
+            <div><label>R</label><input type="number" step="any" value={form.r != null ? form.r : ''} onChange={e => setForm(f => ({ ...f, r: e.target.value }))} inputMode="decimal" /></div>
+          </div>
+          <div className="grid-2 form-row">
+            <div>
+              <label>Сетап</label>
+              <select value={form.setup||''} onChange={e => setForm(f => ({ ...f, setup: e.target.value }))}>
+                <option value="">—</option>{setups.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label>Сессия</label>
+              <select value={form.session||''} onChange={e => setForm(f => ({ ...f, session: e.target.value }))}>
+                <option value="">—</option>{['Азия','Лондон','Нью-Йорк'].map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="form-row"><label>Заметка</label><textarea value={form.note||''} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} /></div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Сохранить</button>
+            <button type="button" className="btn btn-danger" onClick={() => setConfirmDel(true)}>Удалить</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [state, setStateRaw] = useState(() => loadData() || defaultState());
+  const [storageOk, setStorageOk] = useState(true);
+  const [tab, setTab] = useState('overview');
+  const [editTrade, setEditTrade] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [equityPeriod, setEquityPeriod] = useState('all');
+  const [showInstall, setShowInstall] = useState(false);
+  const deferredPrompt = useRef(null);
+
+  const setState = useCallback((updater) => {
+    setStateRaw(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      setStorageOk(saveData(next));
+      return next;
+    });
+  }, []);
+
+  const showToast = useCallback((msg) => setToast(msg), []);
+
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      deferredPrompt.current = e;
+      setShowInstall(true);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const stats = useMemo(() => computeStats(state.trades, state.startBalance), [state.trades, state.startBalance]);
+  const currency = state.currency || '$';
+  const showWelcome = !state.welcomeDone && state.trades.length === 0 && !state.startBalance;
+
+  const nav = [
+    { id: 'overview', label: 'Обзор', icon: '◈' },
+    { id: 'new', label: 'Сделка', icon: '+' },
+    { id: 'journal', label: 'Журнал', icon: '☰' },
+    { id: 'analytics', label: 'Анализ', icon: '▤' },
+    { id: 'settings', label: 'Ещё', icon: '⚙' }
+  ];
+
+  if (showWelcome) {
+    return (
+      <div className="app">
+        <div className="topbar"><h1>Журнал <span>сделок</span></h1></div>
+        <Welcome onStart={() => { setState(s => ({ ...s, welcomeDone: true })); setTab('settings'); }} />
+        <footer>Для личного учёта. Не инвест. рекомендация.</footer>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app">
+      <div className="topbar">
+        <h1>Журнал <span>сделок</span></h1>
+        <div className={`badge ${storageOk ? '' : 'warn'}`}>{storageOk ? 'Сохранено' : 'Не сохраняется'}</div>
+      </div>
+
+      {!storageOk && (
+        <div className="card" style={{ borderColor: '#5A4020', color: '#FFB020', fontSize: '0.8rem' }}>
+          Данные не сохраняются — скачай JSON в настройках
+        </div>
+      )}
+
+      {showInstall && (
+        <div className="install-banner">
+          <p>Установить на домашний экран — как приложение</p>
+          <button className="btn btn-primary btn-sm" style={{ width: 'auto', flexShrink: 0 }} onClick={async () => {
+            if (deferredPrompt.current) {
+              deferredPrompt.current.prompt();
+              await deferredPrompt.current.userChoice;
+              deferredPrompt.current = null;
+            }
+            setShowInstall(false);
+          }}>Установить</button>
+        </div>
+      )}
+
+      {tab === 'overview' && <Overview stats={stats} trades={state.trades} startBalance={state.startBalance} currency={currency} equityPeriod={equityPeriod} setEquityPeriod={setEquityPeriod} />}
+      {tab === 'new' && <NewTradeForm setups={state.setups} onSave={t => { setState(s => ({ ...s, trades: [...s.trades, t], welcomeDone: true })); showToast('Сохранено'); setTab('journal'); }} />}
+      {tab === 'journal' && <Journal trades={state.trades} setups={state.setups} currency={currency} onEdit={setEditTrade} />}
+      {tab === 'analytics' && <Analytics trades={state.trades} currency={currency} />}
+      {tab === 'settings' && <Settings state={state} setState={setState} showToast={showToast} />}
+
+      {editTrade && (
+        <EditModal trade={editTrade} setups={state.setups}
+          onSave={t => { setState(s => ({ ...s, trades: s.trades.map(x => x.id === t.id ? t : x) })); showToast('Обновлено'); setEditTrade(null); }}
+          onDelete={id => { setState(s => ({ ...s, trades: s.trades.filter(x => x.id !== id) })); showToast('Удалено'); setEditTrade(null); }}
+          onClose={() => setEditTrade(null)}
+        />
+      )}
+
+      {toast && <Toast message={toast} onDone={() => setToast(null)} />}
+
+      <nav className="bottom-nav">
+        {nav.map(n => (
+          <button key={n.id} className={`nav-item ${tab === n.id ? 'active' : ''}`} onClick={() => { setTab(n.id); setEditTrade(null); }}>
+            <span className="nav-icon">{n.icon}</span>
+            <span>{n.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <footer>Для личного учёта. Не инвест. рекомендация.</footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
